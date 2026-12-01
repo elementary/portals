@@ -28,11 +28,8 @@ public class ScreenCast.Portal : Object {
 
     private DBusConnection connection;
 
-    private HashTable<string, Session> sessions;
-
     public Portal (DBusConnection connection) {
         this.connection = connection;
-        sessions = new HashTable<string, Session> (str_hash, str_equal);
     }
 
     public async void create_session (
@@ -43,14 +40,10 @@ public class ScreenCast.Portal : Object {
         out uint response,
         out HashTable<string, Variant> results
     ) throws DBusError, IOError {
-        var session = new Session ();
+        var session = new Session (connection, session_handle);
+
         try {
-            var session_register_id = connection.register_object (session_handle, session);
-            sessions[session_handle] = session;
-            session.closed.connect (() => {
-                connection.unregister_object (session_register_id);
-                sessions.remove (session_handle);
-            });
+            session.export ();
         } catch (Error e) {
             warning ("Failed to export session object: %s", e.message);
             throw new DBusError.OBJECT_PATH_IN_USE (e.message);
@@ -88,7 +81,9 @@ public class ScreenCast.Portal : Object {
             cursor_mode = (CursorMode) options["cursor_mode"];
         }
 
-        sessions[session_handle].select_sources (source_types, multiple, cursor_mode);
+        var session = (Session) PortalSession.lookup (session_handle);
+
+        session.select_sources (source_types, multiple, cursor_mode);
 
         response = 0;
         results = new HashTable<string, Variant> (str_hash, str_equal);
@@ -105,7 +100,7 @@ public class ScreenCast.Portal : Object {
     ) throws DBusError, IOError {
         results = new HashTable<string, Variant> (str_hash, str_equal);
 
-        var session = sessions[session_handle];
+        var session = (Session) PortalSession.lookup (session_handle);
 
         uint _response = 2;
         Session.PipeWireStream[] streams = {};

@@ -30,18 +30,13 @@ private interface Mutter.ScreenCastStream : Object {
     public signal void pipe_wire_stream_added (uint node_id);
 }
 
-[DBus (name = "org.freedesktop.impl.portal.Session")]
-public class ScreenCast.Session : Object {
+public class ScreenCast.Session : PortalSession {
     public struct PipeWireStream {
         uint node_id;
         HashTable<string, Variant> properties;
     }
 
-    public signal void closed (HashTable<string, Variant> details);
-
     internal signal void started (uint response, PipeWireStream[] streams);
-
-    public uint version { get; default = 1; }
 
     private Mutter.ScreenCastSession session;
 
@@ -51,6 +46,10 @@ public class ScreenCast.Session : Object {
 
     private PipeWireStream[] streams = {};
     private int required_streams = 0;
+
+    public Session (DBusConnection connection, string object_path) {
+        Object (connection: connection, object_path: object_path);
+    }
 
     internal async bool init () {
         Mutter.ScreenCast proxy;
@@ -253,13 +252,13 @@ public class ScreenCast.Session : Object {
         }
     }
 
-    public async void close () throws DBusError, IOError {
+    public async override void close () throws DBusError, IOError {
+        yield base.close ();
+
         try {
             yield session.stop ();
         } catch (Error e) {
             warning ("Failed to close mutter ScreenCast session: %s", e.message);
         }
-
-        closed (new HashTable<string, Variant> (str_hash, str_equal));
     }
 }

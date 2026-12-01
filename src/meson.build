@@ -26,6 +26,7 @@ executable(
     'DesktopIntegration.vala',
     'ExternalWindow.vala',
     'PortalDialog.vala',
+    'PortalSession.vala',
     'XdgDesktopPortalPantheon.vala',
     icon_res,
     dependencies: [
