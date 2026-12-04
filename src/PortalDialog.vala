@@ -78,7 +78,7 @@ public class PortalDialog : Gtk.Window, PantheonWayland.ExtendedBehavior {
     private Granite.Box button_box;
 
     static construct {
-        add_binding_action(Gdk.Key.Escape, 0, "window.close", null);
+        add_binding_action (Gdk.Key.Escape, 0, "window.close", null);
     }
 
     construct {
