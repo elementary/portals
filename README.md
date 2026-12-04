@@ -5,8 +5,10 @@
 
 You'll need the following dependencies:
 * libgranite-7-dev
+* libadwaita-1-dev
+* libpantheon-wayland-1-dev
+* libaccountsservice-dev
 * gtk4
-* libvte-2.91-dev
 * meson
 * valac
 
