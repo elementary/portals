@@ -77,9 +77,9 @@ public class PortalDialog : Gtk.Window, PantheonWayland.ExtendedBehavior {
 
     private Granite.Box button_box;
 
-    static construct {
-        add_binding_action (Gdk.Key.Escape, 0, "window.close", null);
-    }
+    // static construct {
+    //     add_binding_action (Gdk.Key.Escape, 0, "window.close", null);
+    // }
 
     construct {
         var primary_icon = new Gtk.Image.from_icon_name ("application-default-icon") {
@@ -161,6 +161,7 @@ public class PortalDialog : Gtk.Window, PantheonWayland.ExtendedBehavior {
 
         ((Gtk.Widget) this).realize.connect (on_realize);
 
+        handle_cancel_shortcut (cancel_button);
         allow_button.clicked.connect (() => response (ALLOW));
         cancel_button.clicked.connect (() => response (CANCEL));
         close_request.connect (() => { response (DELETE_EVENT); });
@@ -187,5 +188,14 @@ public class PortalDialog : Gtk.Window, PantheonWayland.ExtendedBehavior {
             make_centered ();
             set_keep_above ();
         });
+    }
+
+    private void handle_cancel_shortcut (Gtk.Button cancel_button) {
+        var cancel_shortcut_controller = new Gtk.ShortcutController () {
+            scope = Gtk.ShortcutScope.GLOBAL
+        };
+        var cancel_shortcut = new Gtk.Shortcut (Gtk.ShortcutTrigger.parse_string ("Escape"), new Gtk.SignalAction ("activate"));
+        cancel_shortcut_controller.add_shortcut (cancel_shortcut);
+        cancel_button.add_controller (cancel_shortcut_controller);
     }
 }
