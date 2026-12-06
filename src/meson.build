@@ -16,6 +16,7 @@ executable(
     'ScreenCast/MonitorTracker/MonitorTracker.vala',
     'ScreenCast/Dialog.vala',
     'ScreenCast/Portal.vala',
+    'ScreenCast/ScreenCastManager.vala',
     'ScreenCast/SelectionRow.vala',
     'ScreenCast/Session.vala',
     'Screenshot/Portal.vala',
