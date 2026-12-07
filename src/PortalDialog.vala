@@ -77,10 +77,6 @@ public class PortalDialog : Gtk.Window, PantheonWayland.ExtendedBehavior {
 
     private Granite.Box button_box;
 
-    // static construct {
-    //     add_binding_action (Gdk.Key.Escape, 0, "window.close", null);
-    // }
-
     construct {
         var primary_icon = new Gtk.Image.from_icon_name ("application-default-icon") {
             halign = START,
