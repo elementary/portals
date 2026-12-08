@@ -36,6 +36,7 @@
       <issues>
         <issue url="https://github.com/elementary/portals/issues/71">Location portal</issue>
         <issue url="https://github.com/elementary/portals/issues/157">x-d-p-pantheon is taking 25 seconds to startup after updating gtk4 to 4.20.2 on NixOS</issue>
+        <issue url="https://github.com/elementary/portals/issues/201">Escape key does not close portal prompts</issue>
       </issues>
     </release>
 
