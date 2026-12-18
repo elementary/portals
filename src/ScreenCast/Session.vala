@@ -14,10 +14,18 @@ private interface Mutter.ScreenCast : Object {
 private interface Mutter.ScreenCastSession : Object {
     public signal void closed ();
 
-    public abstract async ObjectPath record_area (int x, int y, int width, int height, HashTable<string, Variant> properties) throws DBusError, IOError;
-    public abstract async ObjectPath record_monitor (string connector, HashTable<string, Variant> properties) throws DBusError, IOError;
-    public abstract async ObjectPath record_virtual (HashTable<string, Variant> properties) throws DBusError, IOError;
-    public abstract async ObjectPath record_window (HashTable<string, Variant> properties) throws DBusError, IOError;
+    public abstract async ObjectPath record_area (
+        int x, int y, int width, int height, HashTable<string, Variant> properties
+    ) throws DBusError, IOError;
+    public abstract async ObjectPath record_monitor (
+        string connector, HashTable<string, Variant> properties
+    ) throws DBusError, IOError;
+    public abstract async ObjectPath record_virtual (
+        HashTable<string, Variant> properties
+    ) throws DBusError, IOError;
+    public abstract async ObjectPath record_window (
+        HashTable<string, Variant> properties
+    ) throws DBusError, IOError;
 
     public abstract async void start () throws DBusError, IOError;
     public abstract async void stop () throws DBusError, IOError;
@@ -84,16 +92,19 @@ public class ScreenCast.Session : Object {
         return true;
     }
 
-    internal void select_sources (SourceType source_types, bool allow_multiple, CursorMode cursor_mode, PersistMode persist_mode, RestoreSession? restore_data) {
+    internal void select_sources (
+        SourceType source_types, bool allow_multiple, CursorMode cursor_mode,
+        PersistMode persist_mode, RestoreSession? restore_data
+    ) {
         this.source_types = source_types;
         this.allow_multiple = allow_multiple;
         this.cursor_mode = cursor_mode;
         this.persist_mode = persist_mode;
         this.restore_data = restore_data;
 
-		if (restore_data != null && persist_mode == PersistMode.EXPLICITY_REVOKED) {
-			should_reset_sources.begin (restore_data);
-		}
+        if (restore_data != null && persist_mode == PersistMode.EXPLICITY_REVOKED) {
+            should_reset_sources.begin (restore_data);
+        }
     }
 
     internal void start (string app_id, string parent_window) {
@@ -158,7 +169,9 @@ public class ScreenCast.Session : Object {
         return 0;
     }
 
-    private async void setup_recording (uint64[] selected_windows, string[] selected_monitors, bool is_virtual, bool should_remind) {
+    private async void setup_recording (
+        uint64[] selected_windows, string[] selected_monitors, bool is_virtual, bool should_remind
+    ) {
         uint64[] reminded_windows = {};
         string[] reminded_monitors = {};
 
@@ -296,53 +309,53 @@ public class ScreenCast.Session : Object {
     private async void should_reset_sources (RestoreSession restore_session) {
         RestoreSessionData restore_data = (RestoreSessionData) restore_session.data;
         if (MONITOR in source_types) {
-			should_reset_monitor_sources (restore_data);
+            should_reset_monitor_sources (restore_data);
         }
 
         if (WINDOW in source_types) {
-			should_reset_window_sources.begin (restore_data);
+            should_reset_window_sources.begin (restore_data);
         }
     }
 
-	private async void should_reset_window_sources (RestoreSessionData restore_data) {
-		var desktop_integration = yield Gala.DesktopIntegration.get_instance ();
+    private async void should_reset_window_sources (RestoreSessionData restore_data) {
+        var desktop_integration = yield Gala.DesktopIntegration.get_instance ();
 
-		if (desktop_integration == null) {
-			debug ("No gala desktop integration found. Resetting sources");
-			should_reset_restore_data = true;
-			return;
-		}
+        if (desktop_integration == null) {
+            debug ("No gala desktop integration found. Resetting sources");
+            should_reset_restore_data = true;
+            return;
+        }
 
-		try {
-			Gala.DesktopIntegration.Window[] windows = yield desktop_integration.get_windows ();
+        try {
+            Gala.DesktopIntegration.Window[] windows = yield desktop_integration.get_windows ();
 
-			foreach (var selected_window in restore_data.selected_windows) {
-				var has_existing_window = false;
-				foreach (var window in windows) {
-					if (window.uid == selected_window) {
-						has_existing_window = true;
-						break;
-					}
-				}
-				if (!has_existing_window) {
-					should_reset_restore_data = true;
-					return;
-				}
-			}
-		} catch (Error e) {
-			warning ("Failed to get windows from desktop integration: %s", e.message);
-			should_reset_restore_data = true;
-			return;
-		}
-	}
+            foreach (var selected_window in restore_data.selected_windows) {
+                var has_existing_window = false;
+                foreach (var window in windows) {
+                    if (window.uid == selected_window) {
+                        has_existing_window = true;
+                        break;
+                    }
+                }
+                if (!has_existing_window) {
+                    should_reset_restore_data = true;
+                    return;
+                }
+            }
+        } catch (Error e) {
+            warning ("Failed to get windows from desktop integration: %s", e.message);
+            should_reset_restore_data = true;
+            return;
+        }
+    }
 
-	private void should_reset_monitor_sources (RestoreSessionData restore_data) {
-		var monitor_tracker = new MonitorTracker ();
-		foreach (var selected_monitor in restore_data.selected_monitors) {
-			if (!monitor_tracker.monitors.any_match ((monitor) => monitor.connector == selected_monitor)) {
-				should_reset_restore_data = true;
-				return;
-			}
-		}
-	}
+    private void should_reset_monitor_sources (RestoreSessionData restore_data) {
+        var monitor_tracker = new MonitorTracker ();
+        foreach (var selected_monitor in restore_data.selected_monitors) {
+            if (!monitor_tracker.monitors.any_match ((monitor) => monitor.connector == selected_monitor)) {
+                should_reset_restore_data = true;
+                return;
+            }
+        }
+    }
 }

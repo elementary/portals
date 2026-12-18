@@ -146,7 +146,7 @@ public class ScreenCast.Portal : Object {
             start.callback ();
         });
 
-        session.config_reminded.connect((selected_windows, selected_monitors, is_virtual) => {
+        session.config_reminded.connect ((selected_windows, selected_monitors, is_virtual) => {
             restore_session_data = { selected_windows, selected_monitors, is_virtual };
         });
 
