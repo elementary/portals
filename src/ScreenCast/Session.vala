@@ -14,10 +14,18 @@ private interface Mutter.ScreenCast : Object {
 private interface Mutter.ScreenCastSession : Object {
     public signal void closed ();
 
-    public abstract async ObjectPath record_area (int x, int y, int width, int height, HashTable<string, Variant> properties) throws DBusError, IOError;
-    public abstract async ObjectPath record_monitor (string connector, HashTable<string, Variant> properties) throws DBusError, IOError;
-    public abstract async ObjectPath record_virtual (HashTable<string, Variant> properties) throws DBusError, IOError;
-    public abstract async ObjectPath record_window (HashTable<string, Variant> properties) throws DBusError, IOError;
+    public abstract async ObjectPath record_area (
+        int x, int y, int width, int height, HashTable<string, Variant> properties
+    ) throws DBusError, IOError;
+    public abstract async ObjectPath record_monitor (
+        string connector, HashTable<string, Variant> properties
+    ) throws DBusError, IOError;
+    public abstract async ObjectPath record_virtual (
+        HashTable<string, Variant> properties
+    ) throws DBusError, IOError;
+    public abstract async ObjectPath record_window (
+        HashTable<string, Variant> properties
+    ) throws DBusError, IOError;
 
     public abstract async void start () throws DBusError, IOError;
     public abstract async void stop () throws DBusError, IOError;
@@ -41,6 +49,8 @@ public class ScreenCast.Session : Object {
 
     internal signal void started (uint response, PipeWireStream[] streams);
 
+    internal signal void config_reminded (uint64[] selected_windows, string[] selected_monitors, bool is_virtual);
+
     public uint version { get; default = 1; }
 
     private Mutter.ScreenCastSession session;
@@ -48,6 +58,9 @@ public class ScreenCast.Session : Object {
     private SourceType source_types;
     private bool allow_multiple;
     private CursorMode cursor_mode;
+    private PersistMode persist_mode;
+    private RestoreSession? restore_data;
+    private bool should_reset_restore_data;
 
     private PipeWireStream[] streams = {};
     private int required_streams = 0;
@@ -79,13 +92,33 @@ public class ScreenCast.Session : Object {
         return true;
     }
 
-    internal void select_sources (SourceType source_types, bool allow_multiple, CursorMode cursor_mode) {
+    internal void select_sources (
+        SourceType source_types, bool allow_multiple, CursorMode cursor_mode,
+        PersistMode persist_mode, RestoreSession? restore_data
+    ) {
         this.source_types = source_types;
         this.allow_multiple = allow_multiple;
         this.cursor_mode = cursor_mode;
+        this.persist_mode = persist_mode;
+        this.restore_data = restore_data;
+
+        if (restore_data != null && persist_mode == PersistMode.EXPLICITY_REVOKED) {
+            should_reset_sources.begin (restore_data);
+        }
     }
 
     internal void start (string app_id, string parent_window) {
+        if (persist_mode == PersistMode.EXPLICITY_REVOKED && !should_reset_restore_data && restore_data != null) {
+            RestoreSessionData restore_data = (RestoreSessionData) restore_data.data;
+            setup_recording.begin (
+                restore_data.selected_windows,
+                restore_data.selected_monitors,
+                restore_data.is_virtual,
+                true
+            );
+            return;
+        }
+
         var dialog = new Dialog (source_types, allow_multiple) {
             title = _("An application wants to access the screen"),
             secondary_icon = new ThemedIcon ("emblem-portal-screencast"),
@@ -107,10 +140,10 @@ public class ScreenCast.Session : Object {
                     setup_recording.begin (
                         dialog.get_selected_windows (),
                         dialog.get_selected_monitors (),
-                        dialog.get_virtual ()
+                        dialog.get_virtual (),
+                        dialog.always_allow_screen_cast
                     );
                     break;
-
                 case CANCEL:
                 case DELETE_EVENT:
                     started (1, streams);
@@ -136,17 +169,24 @@ public class ScreenCast.Session : Object {
         return 0;
     }
 
-    private async void setup_recording (uint64[] selected_windows, string[] selected_monitors, bool is_virtual) {
+    private async void setup_recording (
+        uint64[] selected_windows, string[] selected_monitors, bool is_virtual, bool should_remind
+    ) {
+        uint64[] reminded_windows = {};
+        string[] reminded_monitors = {};
+
         //Should we fail if one fails or if all fail? Currently it's all
         foreach (var window in selected_windows) {
             if (yield record_window (window)) {
                 required_streams++;
+                reminded_windows += window;
             }
         }
 
         foreach (var connector in selected_monitors) {
             if (yield record_monitor (connector)) {
                 required_streams++;
+                reminded_monitors += connector;
             }
         }
 
@@ -162,6 +202,9 @@ public class ScreenCast.Session : Object {
 
         try {
             yield session.start ();
+            if (should_remind) {
+                config_reminded (reminded_windows, reminded_monitors, is_virtual);
+            }
         } catch (Error e) {
             warning ("Failed to start mutter session: %s", e.message);
             started (2, streams);
@@ -261,5 +304,58 @@ public class ScreenCast.Session : Object {
         }
 
         closed (new HashTable<string, Variant> (str_hash, str_equal));
+    }
+
+    private async void should_reset_sources (RestoreSession restore_session) {
+        RestoreSessionData restore_data = (RestoreSessionData) restore_session.data;
+        if (MONITOR in source_types) {
+            should_reset_monitor_sources (restore_data);
+        }
+
+        if (WINDOW in source_types) {
+            should_reset_window_sources.begin (restore_data);
+        }
+    }
+
+    private async void should_reset_window_sources (RestoreSessionData restore_data) {
+        var desktop_integration = yield Gala.DesktopIntegration.get_instance ();
+
+        if (desktop_integration == null) {
+            debug ("No gala desktop integration found. Resetting sources");
+            should_reset_restore_data = true;
+            return;
+        }
+
+        try {
+            Gala.DesktopIntegration.Window[] windows = yield desktop_integration.get_windows ();
+
+            foreach (var selected_window in restore_data.selected_windows) {
+                var has_existing_window = false;
+                foreach (var window in windows) {
+                    if (window.uid == selected_window) {
+                        has_existing_window = true;
+                        break;
+                    }
+                }
+                if (!has_existing_window) {
+                    should_reset_restore_data = true;
+                    return;
+                }
+            }
+        } catch (Error e) {
+            warning ("Failed to get windows from desktop integration: %s", e.message);
+            should_reset_restore_data = true;
+            return;
+        }
+    }
+
+    private void should_reset_monitor_sources (RestoreSessionData restore_data) {
+        var monitor_tracker = new MonitorTracker ();
+        foreach (var selected_monitor in restore_data.selected_monitors) {
+            if (!monitor_tracker.monitors.any_match ((monitor) => monitor.connector == selected_monitor)) {
+                should_reset_restore_data = true;
+                return;
+            }
+        }
     }
 }

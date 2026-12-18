@@ -28,7 +28,9 @@ public class ScreenCast.MonitorTracker : GLib.Object {
     construct {
         monitors = new Gee.LinkedList<ScreenCast.Monitor> ();
         try {
-            iface = Bus.get_proxy_sync (BusType.SESSION, "org.gnome.Mutter.DisplayConfig", "/org/gnome/Mutter/DisplayConfig");
+            iface = Bus.get_proxy_sync (
+                BusType.SESSION, "org.gnome.Mutter.DisplayConfig", "/org/gnome/Mutter/DisplayConfig"
+            );
             iface.monitors_changed.connect (get_monitor_config);
             get_monitor_config ();
         } catch (Error e) {
@@ -41,7 +43,9 @@ public class ScreenCast.MonitorTracker : GLib.Object {
         MutterReadLogicalMonitor[] mutter_logical_monitors;
         GLib.HashTable<string, GLib.Variant> properties;
         try {
-            iface.get_current_state (out current_serial, out mutter_monitors, out mutter_logical_monitors, out properties);
+            iface.get_current_state (
+                out current_serial, out mutter_monitors, out mutter_logical_monitors, out properties
+            );
         } catch (Error e) {
             critical (e.message);
         }

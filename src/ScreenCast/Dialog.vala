@@ -17,6 +17,7 @@ public class ScreenCast.Dialog : PortalDialog {
 
     private Gtk.ListBox list_box;
     private Gtk.CheckButton? group = null;
+    public bool always_allow_screen_cast { get; set; }
 
     public Dialog (SourceType source_types, bool allow_multiple) {
         Object (source_types: source_types, allow_multiple: allow_multiple);
@@ -37,7 +38,8 @@ public class ScreenCast.Dialog : PortalDialog {
 
             foreach (var monitor in monitor_tracker.monitors) {
                 var row = new SelectionRow (
-                    MONITOR, monitor.connector, monitor.display_name, new ThemedIcon ("video-display"), allow_multiple ? null : group
+                    MONITOR, monitor.connector, monitor.display_name,
+                    new ThemedIcon ("video-display"), allow_multiple ? null : group
                 );
 
                 monitor_rows.append (row);
@@ -55,6 +57,15 @@ public class ScreenCast.Dialog : PortalDialog {
             setup_row (virtual_row);
         }
 
+        var frame_with_always_allow_check_button = new Granite.Box (VERTICAL) {
+            margin_top = 12,
+            margin_end = 12,
+            margin_bottom = 12,
+            margin_start = 12
+        };
+
+        var always_allow_check_button = new Gtk.CheckButton.with_label ("Always allow");
+
         var scrolled_window = new Gtk.ScrolledWindow () {
             child = list_box,
             hscrollbar_policy = NEVER
@@ -62,13 +73,12 @@ public class ScreenCast.Dialog : PortalDialog {
 
         var frame = new Gtk.Frame (null) {
             child = scrolled_window,
-            margin_top = 12,
-            margin_end = 12,
-            margin_bottom = 12,
-            margin_start = 12
         };
 
-        content = frame;
+        frame_with_always_allow_check_button.append (frame);
+        frame_with_always_allow_check_button.append (always_allow_check_button);
+
+        content = frame_with_always_allow_check_button;
         default_height = 425;
 
         allow_label = _("Share");
@@ -77,6 +87,11 @@ public class ScreenCast.Dialog : PortalDialog {
             to_val.set_boolean (n_selected > 0);
             return true;
         });
+
+        bind_property (
+            "always-allow-screen-cast", always_allow_check_button,
+            "active", GLib.BindingFlags.BIDIRECTIONAL
+        );
     }
 
     private async void populate_windows () {
