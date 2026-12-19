@@ -5,43 +5,13 @@
  * Authored by: Leonhard Kargl <leo.kargl@proton.me>
  */
 
-[DBus (name = "org.gnome.Mutter.ScreenCast")]
-private interface Mutter.ScreenCast : Object {
-    public abstract async ObjectPath create_session (HashTable<string, Variant> options) throws DBusError, IOError;
-}
-
-[DBus (name = "org.gnome.Mutter.ScreenCast.Session")]
-private interface Mutter.ScreenCastSession : Object {
-    public signal void closed ();
-
-    public abstract async ObjectPath record_area (int x, int y, int width, int height, HashTable<string, Variant> properties) throws DBusError, IOError;
-    public abstract async ObjectPath record_monitor (string connector, HashTable<string, Variant> properties) throws DBusError, IOError;
-    public abstract async ObjectPath record_virtual (HashTable<string, Variant> properties) throws DBusError, IOError;
-    public abstract async ObjectPath record_window (HashTable<string, Variant> properties) throws DBusError, IOError;
-
-    public abstract async void start () throws DBusError, IOError;
-    public abstract async void stop () throws DBusError, IOError;
-}
-
-[DBus (name = "org.gnome.Mutter.ScreenCast.Stream")]
-private interface Mutter.ScreenCastStream : Object {
-    public abstract HashTable<string, Variant> parameters { owned get; }
-
-    public signal void pipe_wire_stream_added (uint node_id);
-}
-
-[DBus (name = "org.freedesktop.impl.portal.Session")]
-public class ScreenCast.Session : Object {
+public class ScreenCast.Session : PortalSession {
     public struct PipeWireStream {
         uint node_id;
         HashTable<string, Variant> properties;
     }
 
-    public signal void closed (HashTable<string, Variant> details);
-
     internal signal void started (uint response, PipeWireStream[] streams);
-
-    public uint version { get; default = 1; }
 
     private Mutter.ScreenCastSession session;
 
@@ -51,6 +21,10 @@ public class ScreenCast.Session : Object {
 
     private PipeWireStream[] streams = {};
     private int required_streams = 0;
+
+    public Session (DBusConnection connection, string object_path) {
+        Object (connection: connection, object_path: object_path);
+    }
 
     internal async bool init () {
         Mutter.ScreenCast proxy;
@@ -253,13 +227,13 @@ public class ScreenCast.Session : Object {
         }
     }
 
-    public async void close () throws DBusError, IOError {
+    public async override void close () throws DBusError, IOError {
+        yield base.close ();
+
         try {
             yield session.stop ();
         } catch (Error e) {
             warning ("Failed to close mutter ScreenCast session: %s", e.message);
         }
-
-        closed (new HashTable<string, Variant> (str_hash, str_equal));
     }
 }
