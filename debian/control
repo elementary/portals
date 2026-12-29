@@ -2,7 +2,7 @@ Source: io.elementary.portals
 Section: x11
 Priority: optional
 Maintainer: elementary <builds@elementary.io>
-Build-Depends: debhelper (>= 10.5.1),
+Build-Depends: debhelper-compat (= 13),
                libaccountsservice-dev,
                libadwaita-1-dev,
                libgranite-7-dev,
