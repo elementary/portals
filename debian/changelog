@@ -50,7 +50,7 @@ io.elementary.portals (8.0.0) jammy; urgency=medium
 
   * Release 8.0.0 (#121)
 
- -- elementary, Inc. <builds@elementary.io>  Tue, 19 Nov 2024 22:06:58 +0000
+ -- elementary <builds@elementary.io>  Tue, 19 Nov 2024 22:06:58 +0000
 
 io.elementary.portals (7.2.0) jammy; urgency=medium
 
@@ -84,7 +84,7 @@ io.elementary.portals (1.2.0) focal; urgency=medium
   * Updates for ExternalWindow (#54)
   * make --verbose works (#50)
 
- -- elementary, Inc. <builds@elementary.io>  Thu, 27 Oct 2022 16:45:06 +0000
+ -- elementary <builds@elementary.io>  Thu, 27 Oct 2022 16:45:06 +0000
 
 io.elementary.portals (1.1.0) focal; urgency=medium
 
@@ -98,7 +98,7 @@ io.elementary.portals (1.1.0) focal; urgency=medium
   * AppChooser: fix open button callback
   * AppChooser: set dialog type hint and modal
 
- -- elementary, Inc. <builds@elementary.io>  Wed, 26 Jan 2022 18:03:36 +0000
+ -- elementary <builds@elementary.io>  Wed, 26 Jan 2022 18:03:36 +0000
 
 io.elementary.portals (1.0.1) focal; urgency=medium
 
@@ -109,13 +109,13 @@ io.elementary.portals (1.0.1) focal; urgency=medium
   * Watch for xdg-desktop-portal starting before binding style scheme
     (#34)
 
- -- elementary, Inc. <builds@elementary.io>  Thu, 28 Oct 2021 08:08:50 +0000
+ -- elementary <builds@elementary.io>  Thu, 28 Oct 2021 08:08:50 +0000
 
 io.elementary.portals (1.0.0) focal; urgency=medium
 
   * no changes since last release.
 
- -- elementary, Inc. <builds@elementary.io>  Mon, 25 Oct 2021 16:58:39 +0000
+ -- elementary <builds@elementary.io>  Mon, 25 Oct 2021 16:58:39 +0000
 
 io.elementary.portals (0.1.0) focal; urgency=medium
 
