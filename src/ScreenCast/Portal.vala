@@ -19,12 +19,31 @@ public enum ScreenCast.CursorMode {
     METADATA = 4,
 }
 
+[Flags]
+public enum ScreenCast.PersistMode {
+    DO_NOT_PERSIST = 0,
+    APPLICATION_IS_RUNNING = 1,
+    EXPLICITY_REVOKED = 2
+}
+
+public struct ScreenCast.RestoreSession {
+    public string vendor_name;
+    public uint format_version;
+    public Variant data;
+}
+
+public struct ScreenCast.RestoreSessionData {
+    uint64[] selected_windows;
+    string[] selected_monitors;
+    bool is_virtual;
+}
+
 [DBus (name = "org.freedesktop.impl.portal.ScreenCast")]
 public class ScreenCast.Portal : Object {
     public SourceType available_source_types { get; default = MONITOR | WINDOW | VIRTUAL; }
     public CursorMode available_cursor_modes { get; default = HIDDEN | EMBEDDED | METADATA; }
     [DBus (name = "version")]
-    public uint version { get; default = 3; }
+    public uint version { get; default = 6; }
 
     private DBusConnection connection;
 
@@ -88,7 +107,17 @@ public class ScreenCast.Portal : Object {
             cursor_mode = (CursorMode) options["cursor_mode"];
         }
 
-        sessions[session_handle].select_sources (source_types, multiple, cursor_mode);
+        RestoreSession? restore_session = null;
+        if ("restore_data" in options) {
+            restore_session = (RestoreSession) options["restore_data"];
+        }
+
+        PersistMode persist_mode = APPLICATION_IS_RUNNING;
+        if ("persist_mode" in options) {
+            persist_mode = (PersistMode) options["persist_mode"];
+        }
+
+        sessions[session_handle].select_sources (source_types, multiple, cursor_mode, persist_mode, restore_session);
 
         response = 0;
         results = new HashTable<string, Variant> (str_hash, str_equal);
@@ -109,9 +138,11 @@ public class ScreenCast.Portal : Object {
 
         uint _response = 2;
         Session.PipeWireStream[] streams = {};
-        session.started.connect ((session_response, session_streams) => {
+        RestoreSessionData? restore_session_data = null;
+        session.started.connect ((session_response, session_streams, session_data) => {
             _response = session_response;
             streams = session_streams;
+            restore_session_data = session_data;
 
             start.callback ();
         });
@@ -126,5 +157,11 @@ public class ScreenCast.Portal : Object {
 
         response = _response;
         results["streams"] = streams;
+        if (restore_session_data != null) {
+            Variant restore_session_data_variant = restore_session_data;
+            RestoreSession restore_session = {"pantheon", 1, restore_session_data_variant};
+            results["restore_data"] = restore_session;
+            results["persist_mode"] = PersistMode.EXPLICITY_REVOKED;
+        }
     }
 }

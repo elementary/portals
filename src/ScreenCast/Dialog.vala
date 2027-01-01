@@ -10,6 +10,7 @@ public class ScreenCast.Dialog : PortalDialog {
     public bool allow_multiple { get; construct; }
 
     public int n_selected { get; private set; default = 0; }
+    public bool always_allow_screen_cast { get { return always_allow_check_button.active; } }
 
     private List<SelectionRow> window_rows;
     private List<SelectionRow> monitor_rows;
@@ -17,6 +18,7 @@ public class ScreenCast.Dialog : PortalDialog {
 
     private Gtk.ListBox list_box;
     private Gtk.CheckButton? group = null;
+    private Gtk.CheckButton always_allow_check_button;
 
     public Dialog (SourceType source_types, bool allow_multiple) {
         Object (source_types: source_types, allow_multiple: allow_multiple);
@@ -55,6 +57,15 @@ public class ScreenCast.Dialog : PortalDialog {
             setup_row (virtual_row);
         }
 
+        var main_box = new Granite.Box (VERTICAL) {
+            margin_top = 12,
+            margin_end = 12,
+            margin_bottom = 12,
+            margin_start = 12
+        };
+
+        always_allow_check_button = new Gtk.CheckButton.with_label (_("Always allow screencasting"));
+
         var scrolled_window = new Gtk.ScrolledWindow () {
             child = list_box,
             hscrollbar_policy = NEVER
@@ -62,13 +73,12 @@ public class ScreenCast.Dialog : PortalDialog {
 
         var frame = new Gtk.Frame (null) {
             child = scrolled_window,
-            margin_top = 12,
-            margin_end = 12,
-            margin_bottom = 12,
-            margin_start = 12
         };
 
-        content = frame;
+        main_box.append (frame);
+        main_box.append (always_allow_check_button);
+
+        content = main_box;
         default_height = 425;
 
         allow_label = _("Share");
